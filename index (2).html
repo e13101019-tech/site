@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>トレーニングフォーム</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="トレーニングフォーム">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon_large.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --accent: #3b82f6;
+    --accent-light: #eff6ff;
+    --accent2: #0ea5e9;
+    --text: #1e293b;
+    --muted: #64748b;
+    --muted-light: #94a3b8;
+    --red: #ef4444;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif; padding: 16px; }
+
+  /* ===== LOGIN ===== */
+  #login-screen {
+    max-width: 380px; margin: 60px auto;
+    background: var(--surface); border-radius: 20px;
+    padding: 32px 28px; box-shadow: var(--shadow-md);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .login-logo {
+    text-align: center; margin-bottom: 8px;
+  }
+  .login-logo-icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: var(--accent); display: inline-flex;
+    align-items: center; justify-content: center;
+    font-size: 28px; margin-bottom: 10px;
+  }
+  .login-title { font-size: 20px; font-weight: 700; color: var(--text); text-align: center; }
+  .login-sub { font-size: 12px; color: var(--muted); text-align: center; }
+
+  /* ===== APP SHELL ===== */
+  #app { display: none; max-width: 520px; margin: 0 auto; flex-direction: column; gap: 0; }
+
+  /* ===== HEADER ===== */
+  .hdr {
+    background: var(--surface); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 52px; margin-bottom: 12px;
+  }
+  .hdr-logo { font-size: 15px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em; }
+  .hdr-user { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .hdr-username { font-size: 13px; color: var(--muted); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ===== NAV ===== */
+  .nav {
+    background: var(--surface); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 4px;
+    display: flex; gap: 2px; margin-bottom: 14px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    padding: 8px 14px; font-size: 13px; color: var(--muted);
+    border: none; background: none; cursor: pointer;
+    border-radius: 10px; white-space: nowrap;
+    font-weight: 600; transition: background 0.15s, color 0.15s;
+    flex-shrink: 0;
+  }
+  .nav-btn.active { background: var(--accent); color: #fff; }
+
+  /* ===== SCREENS ===== */
+  .main { flex: 1; }
+  .screen { display: none; flex-direction: column; gap: 12px; }
+  .screen.active { display: flex; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--surface); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 18px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 14px;
+  }
+
+  /* ===== STAT GRID ===== */
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .stat-card {
+    background: var(--surface); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 14px 10px; text-align: center;
+  }
+  .stat-num { font-size: 28px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ===== TODAY LIST ===== */
+  .today-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+  .today-row:last-child { border-bottom: none; }
+  .t-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .t-name { font-size: 14px; color: var(--text); font-weight: 500; flex: 1; }
+  .t-badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .badge-done { background: #dcfce7; color: #16a34a; }
+  .badge-none { background: #fee2e2; color: #dc2626; }
+
+  /* ===== RANKING ===== */
+  .rank-toggle { display: flex; background: var(--bg); border-radius: 10px; padding: 3px; gap: 2px; }
+  .rank-toggle-btn { flex: 1; border: none; background: none; color: var(--muted); padding: 8px; font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer; transition: all 0.15s; }
+  .rank-toggle-btn.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+  .filter-sel { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; }
+  .rank-table { width: 100%; border-collapse: collapse; }
+  .rank-table th { font-size: 11px; color: var(--muted); text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.06em; }
+  .rank-table td { padding: 12px; font-size: 13px; color: var(--text); border-bottom: 1px solid var(--border); }
+  .rank-table tr:last-child td { border-bottom: none; }
+  .rank-num { font-size: 18px; font-weight: 800; width: 36px; text-align: center; }
+  .r1 { color: #f59e0b; }
+  .r2 { color: #94a3b8; }
+  .r3 { color: #cd7f32; }
+  .r-other { color: var(--muted); font-size: 15px; }
+
+  /* ===== PROFILE ===== */
+  .metric-item-wrapper {
+    background: var(--bg); border-radius: 12px;
+    overflow: hidden; margin-bottom: 6px;
+    border: 1px solid var(--border);
+  }
+  .metric-row-clickable { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; transition: background 0.12s; }
+  .metric-row-clickable:active { background: var(--accent-light); }
+  .metric-name { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .metric-val { font-size: 22px; font-weight: 800; color: var(--accent); margin-top: 2px; }
+  .inline-chart-container { display: none; background: var(--surface); border-top: 1px solid var(--border); padding: 12px; }
+  .inline-chart-container.active { display: block; }
+  .chart-filter-select { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+
+  /* ===== FORM ===== */
+  .form-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .req { color: var(--accent); font-size: 10px; margin-left: 2px; }
+  .form-input {
+    background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px;
+    color: var(--text); padding: 10px 12px; font-size: 15px; width: 100%;
+    transition: border 0.15s; -webkit-appearance: none;
+  }
+  .form-input:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .form-input[readonly] { color: var(--muted); background: var(--bg); }
+
+  /* Big3 section */
+  .big3-exercise { background: var(--bg); border-radius: 12px; padding: 12px; border: 1px solid var(--border); }
+  .big3-title { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+  .big3-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ===== BUTTONS ===== */
+  .submit-btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 12px;
+    padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; width: 100%; margin-top: 4px;
+  }
+  .submit-btn:active { opacity: 0.85; transform: scale(0.99); }
+  .submit-btn:disabled { opacity: 0.6; }
+  .logout-btn {
+    background: #fee2e2; color: var(--red); border: none; border-radius: 12px;
+    padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer;
+    width: 100%; margin-top: 16px;
+  }
+  .icon-btn {
+    background: var(--accent-light); color: var(--accent); border: none;
+    border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    transition: background 0.15s;
+  }
+  .icon-btn:active { background: #dbeafe; }
+
+  /* ===== SETTINGS ===== */
+  .settings-row { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); gap: 12px; }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .settings-label { font-size: 14px; color: var(--text); flex: 1; }
+  .settings-val { font-size: 13px; color: var(--muted); }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #fff; padding: 11px 22px;
+    border-radius: 24px; font-size: 13px; font-weight: 700;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999;
+    box-shadow: var(--shadow-md); white-space: nowrap;
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.45); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.active { display: flex; }
+  .modal-card { background: var(--surface); border-radius: 20px; max-width: 440px; width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow-md); }
+  .modal-header { font-size: 16px; font-weight: 700; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .close-modal-btn { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; }
+  .modal-btn-row { display: flex; gap: 10px; margin-top: 4px; }
+  .modal-btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 11px; border-radius: 10px; flex: 1; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .today-detail-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px 12px; }
+  .today-detail-item { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+  .today-detail-label { color: var(--muted); }
+  .today-detail-val { color: var(--text); font-weight: 600; }
+
+  /* ===== MESSAGES ===== */
+  .comment-list { display: flex; flex-direction: column; gap: 10px; }
+  .comment-item { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .comment-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .comment-item-from { font-size: 11px; font-weight: 700; color: var(--accent); }
+  .comment-item-date { font-size: 11px; color: var(--muted); }
+  .comment-item-body { font-size: 14px; color: var(--text); line-height: 1.6; white-space: pre-wrap; }
+  .comment-textarea { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text); padding: 10px 12px; font-size: 14px; width: 100%; resize: none; min-height: 80px; font-family: inherit; transition: border 0.15s; }
+  .comment-textarea:focus { outline: none; border-color: var(--accent); }
+  .comment-send-btn { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .comment-banner { background: var(--accent-light); border: 1px solid #bfdbfe; border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .comment-banner-title { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .comment-banner-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .comment-banner-badge { background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; border-radius: 20px; padding: 2px 8px; flex-shrink: 0; }
+  .urge-member-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .urge-member-row:last-child { border-bottom: none; }
+  .select-all-btn { font-size: 12px; color: var(--accent); background: none; border: none; cursor: pointer; }
+
+  /* ===== NOTIF ===== */
+  .notif-banner { background: var(--accent-light); border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .notif-banner-text { flex: 1; font-size: 12px; color: var(--accent); line-height: 1.5; }
+  .notif-enable-btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+
+  /* ===== COACH SELECTOR ===== */
+  .coach-select { background: var(--surface); border: 1.5px solid var(--accent); border-radius: 10px; color: var(--accent); padding: 10px 12px; font-size: 15px; font-weight: 700; width: 100%; cursor: pointer; }
+
+  @media (max-width: 480px) {
+    body { padding: 10px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-group:not(.full) { grid-column: 1/-1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-logo">
+    <div class="login-logo-icon">💪</div>
+    <div class="login-title">トレーニングフォーム</div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">氏名</label>
+    <input type="text" class="form-input" id="l-name" placeholder="氏名を入力" autocomplete="name">
+  </div>
+  <div class="form-group">
+    <label class="form-label">選手ID</label>
+    <input type="text" class="form-input" id="l-id" placeholder="数字" inputmode="numeric">
+  </div>
+  <div class="form-group">
+    <label class="form-label">パスワード</label>
+    <input type="password" class="form-input" id="l-pass" placeholder="••••" autocomplete="current-password">
+  </div>
+  <button class="submit-btn" id="login-btn" onclick="attemptLogin()">ログイン</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- Header -->
+  <div class="hdr">
+    <div class="hdr-logo">💪 トレーニングフォーム</div>
+    <div class="hdr-user" onclick="showScreen('account')">
+      <div class="avatar" id="hdr-avatar">👤</div>
+      <span class="hdr-username" id="hdr-username">---</span>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav" id="nav">
+    <button class="nav-btn active" onclick="showScreen('dashboard')" data-screen="dashboard">今日</button>
+    <button class="nav-btn" onclick="showScreen('ranking')" data-screen="ranking">ランキング</button>
+    <button class="nav-btn" onclick="showScreen('profile')" data-screen="profile">個人表</button>
+    <button class="nav-btn" id="nav-report-btn" onclick="showScreen('report')" data-screen="report">報告</button>
+    <button class="nav-btn" id="nav-messages-btn" onclick="showScreen('messages')" data-screen="messages" style="display:none;">メッセージ</button>
+    <button class="nav-btn" onclick="showScreen('account')" data-screen="account">設定</button>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="screen active" id="screen-dashboard">
+      <div id="comment-banner-wrap" style="display:none;">
+        <div class="comment-banner" onclick="showScreen('messages')">
+          <div style="font-size:22px;">💬</div>
+          <div style="flex:1;">
+            <div class="comment-banner-title">新着メッセージ</div>
+            <div class="comment-banner-sub" id="comment-banner-sub">タップして確認</div>
+          </div>
+          <div class="comment-banner-badge" id="comment-banner-badge">0</div>
+        </div>
+      </div>
+      <div id="urge-btn-wrap" style="display:none;">
+        <button class="icon-btn" style="width:100%;justify-content:center;" onclick="openUrgeModal()">📣 未提出者に催促する</button>
+      </div>
+      <div id="today-detail-wrap" style="display:none;">
+        <button class="icon-btn" style="width:100%;justify-content:center;" onclick="toggleTodayReportsDetail()" id="today-detail-btn">📋 今日の報告内容を表示</button>
+        <div id="today-detail-list" style="display:none; margin-top:10px;"></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="reported-count">0</div>
+          <div class="stat-label">報告済</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--red);" id="unreported-count">0</div>
+          <div class="stat-label">未報告</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--accent2);" id="total-count">0</div>
+          <div class="stat-label">チーム</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">✓ 報告済み</div>
+        <div id="done-list"><div style="color:var(--muted);font-size:13px;padding:4px 0;">まだ報告がありません</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="color:var(--red);">⚠ 未報告</div>
+        <div id="unreported-list"></div>
+      </div>
+    </div>
+
+    <!-- RANKING -->
+    <div class="screen" id="screen-ranking">
+      <div class="rank-toggle">
+        <button class="rank-toggle-btn active" id="btn-rank-daily" onclick="setRankMode('daily')">当日</button>
+        <button class="rank-toggle-btn" id="btn-rank-alltime" onclick="setRankMode('alltime')">歴代最高</button>
+      </div>
+      <select class="filter-sel" id="rank-event" onchange="renderRanking()">
+        <option value="bench_w">ベンチプレス 重量</option>
+        <option value="squat_w">スクワット 重量</option>
+        <option value="dead_w">デッドリフト 重量</option>
+        <option value="chin_w">懸垂 重量</option>
+        <option value="swings">スイング数</option>
+        <option value="pitches">投球数</option>
+      </select>
+      <div class="card" style="padding:0; overflow:hidden;">
+        <table class="rank-table" id="rank-table">
+          <thead>
+            <tr>
+              <th style="width:50px;">順位</th>
+              <th>氏名</th>
+              <th>記録</th>
+            </tr>
+          </thead>
+          <tbody id="rank-body"></tbody>
+        </table>
+      </div>
+      <div>
+        <button class="icon-btn" onclick="openExportModal()">📄 CSV出力</button>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="screen" id="screen-profile">
+      <div class="card" id="coach-selector-card" style="display:none;">
+        <div class="card-title">🔍 選手を選択</div>
+        <select class="coach-select" id="coach-member-select" onchange="handleCoachPlayerChange()"></select>
+      </div>
+      <div class="card" id="coach-comment-card" style="display:none;">
+        <div class="card-title">💬 メッセージを送る</div>
+        <div id="coach-comment-history" class="comment-list" style="max-height:180px;overflow-y:auto;margin-bottom:10px;"></div>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <textarea class="comment-textarea" id="coach-comment-input" placeholder="メッセージを入力..."></textarea>
+          <button class="comment-send-btn" onclick="sendComment()">送信</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+          <div class="avatar" style="width:52px;height:52px;font-size:20px;" id="prof-avatar">👤</div>
+          <div>
+            <div style="font-size:18px;font-weight:700;color:var(--text);" id="prof-name">---</div>
+            <div style="font-size:13px;color:var(--muted);" id="prof-sub">---</div>
+          </div>
+        </div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;">各種目の歴代最高</div>
+        <div id="metric-list-container"></div>
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="screen" id="screen-report">
+      <div class="card">
+        <div class="card-title">📝 トレーニング報告</div>
+        <div class="form-grid" id="report-form">
+          <div class="form-group">
+            <label class="form-label">氏名<span class="req">必須</span></label>
+            <input type="text" class="form-input" id="f-name" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">日付<span class="req">必須</span></label>
+            <input type="date" class="form-input" id="f-date">
+          </div>
+        </div>
+
+        <!-- 体組成 -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;">
+          <div class="form-group">
+            <label class="form-label">身長 (cm)</label>
+            <input type="number" class="form-input" id="f-height" placeholder="175.0" step="0.1" inputmode="decimal">
+          </div>
+          <div class="form-group">
+            <label class="form-label">体重 (kg)</label>
+            <input type="number" class="form-input" id="f-weight" placeholder="75.0" step="0.1" inputmode="decimal" oninput="calcDerived()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">体脂肪率 (%)</label>
+            <input type="number" class="form-input" id="f-bf" placeholder="16.0" step="0.1" inputmode="decimal" oninput="calcDerived()">
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="color:var(--accent);font-size:11px;">自動計算</label>
+            <div style="background:var(--accent-light);border:1.5px solid #bfdbfe;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <span style="color:var(--muted);">除脂肪体重</span>
+                <span style="font-weight:700;color:var(--accent);" id="c-ffm">-- kg</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;">
+                <span style="color:var(--muted);">除脂肪指数</span>
+                <span style="font-weight:700;color:var(--accent);" id="c-ffmi">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Big3 + 懸垂 -->
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+          <!-- ベンチプレス -->
+          <div class="big3-exercise">
+            <div class="big3-title">🏋️ ベンチプレス</div>
+            <div class="big3-row">
+              <div class="form-group">
+                <label class="form-label">重量 (kg)</label>
+                <input type="number" class="form-input" id="f-bench-w" placeholder="60" step="0.5" inputmode="decimal">
+              </div>
+              <div class="form-group">
+                <label class="form-label">セット数</label>
+                <input type="number" class="form-input" id="f-bench-s" placeholder="3" step="1" inputmode="numeric">
+              </div>
+            </div>
+          </div>
+          <!-- スクワット -->
+          <div class="big3-exercise">
+            <div class="big3-title">🦵 スクワット</div>
+            <div class="big3-row">
+              <div class="form-group">
+                <label class="form-label">重量 (kg)</label>
+                <input type="number" class="form-input" id="f-squat-w" placeholder="80" step="0.5" inputmode="decimal">
+              </div>
+              <div class="form-group">
+                <label class="form-label">セット数</label>
+                <input type="number" class="form-input" id="f-squat-s" placeholder="3" step="1" inputmode="numeric">
+              </div>
+            </div>
+          </div>
+          <!-- デッドリフト -->
+          <div class="big3-exercise">
+            <div class="big3-title">⬆️ デッドリフト</div>
+            <div class="big3-row">
+              <div class="form-group">
+                <label class="form-label">重量 (kg)</label>
+                <input type="number" class="form-input" id="f-dead-w" placeholder="100" step="0.5" inputmode="decimal">
+              </div>
+              <div class="form-group">
+                <label class="form-label">セット数</label>
+                <input type="number" class="form-input" id="f-dead-s" placeholder="3" step="1" inputmode="numeric">
+              </div>
+            </div>
+          </div>
+          <!-- 懸垂 -->
+          <div class="big3-exercise">
+            <div class="big3-title">🔼 懸垂</div>
+            <div class="big3-row">
+              <div class="form-group">
+                <label class="form-label">重量 (kg)※加重</label>
+                <input type="number" class="form-input" id="f-chin-w" placeholder="0" step="0.5" inputmode="decimal">
+              </div>
+              <div class="form-group">
+                <label class="form-label">セット数</label>
+                <input type="number" class="form-input" id="f-chin-s" placeholder="3" step="1" inputmode="numeric">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- スイング・投球 -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+          <div class="form-group">
+            <label class="form-label">🏏 スイング数</label>
+            <input type="number" class="form-input" id="f-swings" placeholder="100" step="1" inputmode="numeric">
+          </div>
+          <div class="form-group">
+            <label class="form-label">⚾ 投球数</label>
+            <input type="number" class="form-input" id="f-pitches" placeholder="50" step="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <button class="submit-btn" id="btn-submit" onclick="submitReport()" style="margin-top:20px;">報告を提出する</button>
+      </div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="screen" id="screen-messages">
+      <div id="notif-permission-banner" style="display:none;">
+        <div class="notif-banner">
+          <div class="notif-banner-text">🔔 通知を許可すると新しいメッセージをお知らせします。</div>
+          <button class="notif-enable-btn" onclick="requestNotifPermission()">許可</button>
+        </div>
+      </div>
+      <!-- 選手: 新規メッセージ -->
+      <div class="card" id="player-new-message-card" style="display:none;">
+        <div class="card-title">✉️ 指導者にメッセージを送る</div>
+        <select class="filter-sel" id="player-coach-select" style="width:100%;padding:10px;font-size:14px;margin-bottom:10px;"></select>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <textarea class="comment-textarea" id="player-new-message-input" placeholder="メッセージを入力..."></textarea>
+          <button class="comment-send-btn" onclick="sendNewMessageFromPlayer()">送信</button>
+        </div>
+      </div>
+      <!-- 指導者: 一括 -->
+      <div class="card" id="coach-bulk-message-card" style="display:none;">
+        <div class="card-title">📢 まとめてメッセージを送る</div>
+        <button class="icon-btn" style="width:100%;justify-content:center;" onclick="openBulkMessageModal()">👥 選手を選択して送信</button>
+      </div>
+      <div class="card">
+        <div class="card-title">💬 メッセージ</div>
+        <div id="thread-list" class="comment-list">
+          <div style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">メッセージはありません</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCOUNT -->
+    <div class="screen" id="screen-account">
+      <div class="card">
+        <div style="text-align:center;padding:8px 0 20px;">
+          <div class="avatar" style="width:72px;height:72px;font-size:26px;margin:0 auto 12px;" id="prof-avatar-large">👤</div>
+          <div style="font-size:18px;font-weight:700;color:var(--text);" id="sett-name">---</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px;" id="sett-sub">---</div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-icon">👤</div>
+          <div class="settings-label">氏名</div>
+          <div class="settings-val" id="sett-val-name">---</div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-icon">🆔</div>
+          <div class="settings-label">選手ID</div>
+          <div class="settings-val" id="sett-val-id">---</div>
+        </div>
+        <button class="logout-btn" onclick="logout()">ログアウト</button>
+      </div>
+      <div class="card" id="notif-settings-card">
+        <div class="card-title">🔔 プッシュ通知</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px;" id="notif-status-text">確認中...</div>
+        <button class="submit-btn" style="background:var(--accent2);" onclick="requestNotifPermission()" id="notif-settings-btn">通知を許可する</button>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Thread Modal -->
+<div class="modal-overlay" id="thread-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span id="thread-modal-title">💬 メッセージ</span>
+      <button class="close-modal-btn" onclick="closeThreadModal()">✕</button>
+    </div>
+    <div id="thread-modal-body" class="comment-list" style="max-height:360px;overflow-y:auto;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:8px;align-items:flex-end;">
+      <textarea class="comment-textarea" id="thread-reply-input" placeholder="返信を入力..."></textarea>
+      <button class="comment-send-btn" id="thread-reply-btn" onclick="sendThreadReply()">送信</button>
+    </div>
+  </div>
+</div>
+
+<!-- Urge Modal -->
+<div class="modal-overlay" id="urge-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>📣 催促メッセージを送る</span>
+      <button class="close-modal-btn" onclick="closeUrgeModal()">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);">送信する選手を選んでください</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-size:12px;color:var(--muted);" id="urge-count-label">0人選択中</div>
+      <button class="select-all-btn" onclick="toggleSelectAllUrge()">すべて選択 / 解除</button>
+    </div>
+    <div id="urge-member-list" style="max-height:200px;overflow-y:auto;"></div>
+    <div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">メッセージ（省略可）</div>
+      <textarea class="comment-textarea" id="urge-message-input" placeholder="今日のトレーニング報告をお願いします！" style="min-height:60px;"></textarea>
+    </div>
+    <div class="modal-btn-row">
+      <button class="modal-btn-secondary" onclick="closeUrgeModal()">キャンセル</button>
+      <button class="submit-btn" style="flex:1;margin-top:0;" onclick="sendUrgeMessages()">送信する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Message Modal -->
+<div class="modal-overlay" id="bulk-message-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>📢 まとめて送信</span>
+      <button class="close-modal-btn" onclick="closeBulkMessageModal()">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;">
+      <span>送信する選手を選択</span>
+      <span style="display:flex;gap:8px;">
+        <button class="select-all-btn" onclick="setAllBulkChecks(true)">全選択</button>
+        <button class="select-all-btn" onclick="setAllBulkChecks(false)">解除</button>
+      </span>
+    </div>
+    <div id="bulk-target-list" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;padding:4px;"></div>
+    <textarea class="comment-textarea" id="bulk-message-input" placeholder="メッセージを入力..."></textarea>
+    <div class="modal-btn-row">
+      <button class="modal-btn-secondary" onclick="closeBulkMessageModal()">キャンセル</button>
+      <button class="submit-btn" style="flex:1;margin-top:0;" id="bulk-message-send-btn" onclick="submitBulkMessage()">送信する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <span>📥 CSV出力</span>
+      <button class="close-modal-btn" onclick="closeExportModal()">✕</button>
+    </div>
+    <div style="font-size:13px;color:var(--muted);">全選手の全データをCSVで出力します。</div>
+    <div class="modal-btn-row">
+      <button class="modal-btn-secondary" onclick="closeExportModal()">キャンセル</button>
+      <button class="submit-btn" style="flex:1;margin-top:0;" onclick="executeCsvExport()">CSV出力</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ==========================================
+// GAS URL（変更してください）
+// ==========================================
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwar_FERhWYT55KnEj4IDmqp8-TMkx6vSPLPc7cEfjec0SJm5nBaSvU1lM-cidIBW1azg/exec';
+
+// ==========================================
+// State
+// ==========================================
+let currentUser = null;
+let teamMembers = [];
+let coachesData = [];
+let allMembersData = [];
+let reportsData = [];
+let allBestRecords = {};
+let rankingMode = 'daily';
+let selectedPlayerForCoach = null;
+let activeChartMetric = null;
+let myChart = null;
+let activeChartRange = '30';
+let commentsData = [];
+let swRegistration = null;
+
+// ==========================================
+// Metrics definition
+// ==========================================
+const METRICS = [
+  { id: 'height', label: '身長', unit: 'cm' },
+  { id: 'weight', label: '体重', unit: 'kg' },
+  { id: 'bf',     label: '体脂肪率', unit: '%' },
+  { id: 'ffm',    label: '除脂肪体重', unit: 'kg' },
+  { id: 'ffmi',   label: '除脂肪指数', unit: '' },
+  { id: 'bench_w', label: 'ベンチプレス 重量', unit: 'kg' },
+  { id: 'bench_s', label: 'ベンチプレス セット数', unit: 'セット' },
+  { id: 'squat_w', label: 'スクワット 重量', unit: 'kg' },
+  { id: 'squat_s', label: 'スクワット セット数', unit: 'セット' },
+  { id: 'dead_w', label: 'デッドリフト 重量', unit: 'kg' },
+  { id: 'dead_s', label: 'デッドリフト セット数', unit: 'セット' },
+  { id: 'chin_w', label: '懸垂 重量', unit: 'kg' },
+  { id: 'chin_s', label: '懸垂 セット数', unit: 'セット' },
+  { id: 'swings', label: 'スイング数', unit: '回' },
+  { id: 'pitches', label: '投球数', unit: '球' },
+];
+
+// 個人票に表示するメトリクス（重量と回数系のみ）
+const PROFILE_METRICS = [
+  { id: 'weight', label: '体重', unit: 'kg' },
+  { id: 'bf',     label: '体脂肪率', unit: '%' },
+  { id: 'ffm',    label: '除脂肪体重', unit: 'kg' },
+  { id: 'ffmi',   label: '除脂肪指数', unit: '' },
+  { id: 'bench_w', label: 'ベンチプレス', unit: 'kg' },
+  { id: 'squat_w', label: 'スクワット', unit: 'kg' },
+  { id: 'dead_w', label: 'デッドリフト', unit: 'kg' },
+  { id: 'chin_w', label: '懸垂 (加重)', unit: 'kg' },
+  { id: 'swings', label: 'スイング数', unit: '回' },
+  { id: 'pitches', label: '投球数', unit: '球' },
+];
+
+const avatarColors = ['#3b82f6','#0ea5e9','#ef4444','#22c55e','#f59e0b','#a78bfa','#f472b6','#fb923c','#34d399','#e11d48'];
+
+// ==========================================
+// Utils
+// ==========================================
+function getJSTNow() { return new Date(Date.now() + 9 * 3600 * 1000); }
+function getTodayStr() { return getJSTNow().toISOString().split('T')[0]; }
+function displayName(name) {
+  const m = allMembersData.find(x => x.name === name);
+  if (!m) return name;
+  const gradeMap = { '1': '①', '2': '②', '3': '③' };
+  const prefix = m.status === '引退' ? '【引】' : (gradeMap[m.grade] || '');
+  return prefix + name;
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  setTimeout(() => { t.style.opacity = 0; }, 2500);
+}
+
+// ==========================================
+// Network
+// ==========================================
+async function postWithRetry(actionBody, maxRetries = 2, baseDelayMs = 1500) {
+  const doFetch = () => fetch(GAS_URL, {
+    method: 'POST', mode: 'cors',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify(actionBody)
+  }).then(r => r.json());
+  let result = await doFetch();
+  let attempt = 0;
+  while (result && result.retry && attempt < maxRetries) {
+    await new Promise(r => setTimeout(r, baseDelayMs * Math.pow(2, attempt)));
+    result = await doFetch();
+    attempt++;
+  }
+  return result;
+}
+
+// ==========================================
+// Login
+// ==========================================
+async function attemptLogin() {
+  const name = document.getElementById('l-name').value.trim();
+  const userId = document.getElementById('l-id').value.trim();
+  const password = document.getElementById('l-pass').value.trim();
+  if (!name || !userId || !password) { alert('すべての項目を入力してください'); return; }
+
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'ログイン中...';
+
+  try {
+    const resp = await fetch(GAS_URL, {
+      method: 'POST', mode: 'cors', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'login', name, userId, password, lightMode: true })
+    });
+    const text = await resp.text();
+    let result;
+    try { result = JSON.parse(text); }
+    catch (e) {
+      alert('サーバーの応答が不正です。GAS設定を確認してください。\n' + text.slice(0, 200));
+      btn.disabled = false; btn.textContent = 'ログイン'; return;
+    }
+
+    if (result.success || result.ok) {
+      currentUser = result.user;
+      teamMembers = result.members || [];
+      coachesData = result.coaches || [];
+      allMembersData = result.allMembers || teamMembers.map(n => ({ name: n, status: '現役' }));
+      reportsData = [];
+      allBestRecords = {};
+
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      btn.disabled = false; btn.textContent = 'ログイン';
+      initApp();
+      loadReportsInBackground();
+    } else {
+      alert(result.message || result.error || 'ログインに失敗しました');
+      btn.disabled = false; btn.textContent = 'ログイン';
+    }
+  } catch (e) {
+    alert('通信に失敗しました: ' + e.message);
+    btn.disabled = false; btn.textContent = 'ログイン';
+  }
+}
+
+async function loadReportsInBackground() {
+  try {
+    const resp = await fetch(GAS_URL, {
+      method: 'POST', mode: 'cors', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'getReports' })
+    });
+    const result = await resp.json();
+    if (result.reports) {
+      reportsData = result.reports;
+      allBestRecords = result.bestRecords || {};
+      if (result.allMembers) allMembersData = result.allMembers;
+      updateDashboard();
+      if (document.getElementById('screen-profile').classList.contains('active')) updateProfile();
+      if (document.getElementById('screen-ranking').classList.contains('active')) renderRanking();
+    }
+  } catch (e) { console.warn('バックグラウンド取得失敗:', e); }
+}
+
+// ==========================================
+// Init
+// ==========================================
+function initApp() {
+  document.getElementById('hdr-username').textContent = currentUser.name;
+  document.getElementById('hdr-avatar').textContent = currentUser.name[0];
+  document.getElementById('f-name').value = currentUser.name;
+  document.getElementById('f-date').value = getTodayStr();
+  document.getElementById('sett-name').textContent = currentUser.name;
+  document.getElementById('sett-sub').textContent = currentUser.role === '指導者' ? '指導者アカウント' : `選手ID: ${currentUser.userId}`;
+  document.getElementById('sett-val-name').textContent = currentUser.name;
+  document.getElementById('sett-val-id').textContent = currentUser.role === '指導者' ? '---' : currentUser.userId;
+  document.getElementById('prof-avatar-large').textContent = currentUser.name[0];
+
+  if (currentUser.role === '指導者') {
+    document.getElementById('nav-report-btn').style.display = 'none';
+    document.getElementById('nav-messages-btn').style.display = 'none';
+    document.getElementById('urge-btn-wrap').style.display = 'block';
+    document.getElementById('today-detail-wrap').style.display = 'block';
+    document.getElementById('coach-selector-card').style.display = 'block';
+    document.getElementById('coach-comment-card').style.display = 'block';
+    document.getElementById('coach-bulk-message-card').style.display = 'block';
+    document.getElementById('player-new-message-card').style.display = 'none';
+
+    const activeMembers = allMembersData.filter(m => m.status !== '引退');
+    const retiredMembers = allMembersData.filter(m => m.status === '引退');
+    const sel = document.getElementById('coach-member-select');
+    sel.innerHTML = [
+      ...activeMembers.map(m => `<option value="${m.name}">${displayName(m.name)}</option>`),
+      ...retiredMembers.map(m => `<option value="${m.name}">【引退】${m.name}</option>`)
+    ].join('');
+    selectedPlayerForCoach = activeMembers[0]?.name || allMembersData[0]?.name || null;
+  } else if (currentUser.status === '引退') {
+    document.getElementById('nav-report-btn').style.display = 'none';
+    document.getElementById('nav-messages-btn').style.display = 'block';
+    document.getElementById('player-new-message-card').style.display = 'block';
+    document.getElementById('coach-bulk-message-card').style.display = 'none';
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      const s = b.getAttribute('data-screen');
+      if (s === 'dashboard' || s === 'ranking') b.style.display = 'none';
+    });
+    showScreen('profile');
+  } else {
+    document.getElementById('nav-report-btn').style.display = 'block';
+    document.getElementById('nav-messages-btn').style.display = 'block';
+    document.getElementById('player-new-message-card').style.display = 'block';
+    document.getElementById('coach-bulk-message-card').style.display = 'none';
+    // コーチ選択肢
+    const psel = document.getElementById('player-coach-select');
+    psel.innerHTML = coachesData.map(c => `<option value="${c}">${c}</option>`).join('');
+  }
+
+  initNotifications();
+  loadComments();
+  updateDashboard();
+  updateProfile();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('screen-' + id);
+  if (target) target.classList.add('active');
+  const navBtn = document.querySelector(`.nav-btn[data-screen="${id}"]`);
+  if (navBtn) navBtn.classList.add('active');
+  if (id === 'ranking') renderRanking();
+  if (id === 'profile') { updateProfile(); if (currentUser.role === '指導者') renderCoachCommentHistory(); }
+  if (id === 'messages') renderThreadList();
+}
+
+function logout() {
+  currentUser = null; teamMembers = []; reportsData = []; allBestRecords = {};
+  selectedPlayerForCoach = null; activeChartMetric = null;
+  if (myChart) { myChart.destroy(); myChart = null; }
+  ['l-name','l-id','l-pass'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  showScreen('dashboard');
+}
+
+// ==========================================
+// Dashboard
+// ==========================================
+function updateDashboard() {
+  const today = getTodayStr();
+  const reportedNames = new Set(reportsData.filter(r => r.date === today).map(r => r.name));
+  const doneList = teamMembers.filter(m => reportedNames.has(m));
+  const undoneList = teamMembers.filter(m => !reportedNames.has(m));
+
+  document.getElementById('reported-count').textContent = doneList.length;
+  document.getElementById('unreported-count').textContent = undoneList.length;
+  document.getElementById('total-count').textContent = teamMembers.length;
+
+  const mkRow = (name, i, isDone) => `
+    <div class="today-row">
+      <div class="t-avatar" style="background:${avatarColors[i%avatarColors.length]}20;color:${avatarColors[i%avatarColors.length]};">${name[0]}</div>
+      <span class="t-name">${displayName(name)}</span>
+      <span class="t-badge ${isDone?'badge-done':'badge-none'}">${isDone?'✓ 報告済':'未報告'}</span>
+    </div>`;
+
+  document.getElementById('done-list').innerHTML = doneList.length
+    ? doneList.map((m,i) => mkRow(m,i,true)).join('')
+    : '<div style="color:var(--muted);font-size:13px;padding:4px 0;">まだ報告がありません</div>';
+  document.getElementById('unreported-list').innerHTML = undoneList.map((m,i) => mkRow(m,i+doneList.length,false)).join('');
+
+  const detailList = document.getElementById('today-detail-list');
+  if (detailList && detailList.style.display !== 'none') renderTodayReportsDetail();
+
+  if (currentUser && currentUser.role !== '指導者') {
+    const myUnread = commentsData.filter(c => c.to === currentUser.name && !c.read);
+    const wrap = document.getElementById('comment-banner-wrap');
+    wrap.style.display = myUnread.length > 0 ? 'block' : 'none';
+    document.getElementById('comment-banner-badge').textContent = myUnread.length;
+    document.getElementById('comment-banner-sub').textContent = `${myUnread.length}件の未読メッセージがあります`;
+  }
+}
+
+function toggleTodayReportsDetail() {
+  const list = document.getElementById('today-detail-list');
+  const btn = document.getElementById('today-detail-btn');
+  if (list.style.display !== 'none') {
+    list.style.display = 'none'; btn.textContent = '📋 今日の報告内容を表示';
+  } else {
+    renderTodayReportsDetail(); list.style.display = 'block'; btn.textContent = '📋 今日の報告内容を隠す';
+  }
+}
+
+function renderTodayReportsDetail() {
+  const today = getTodayStr();
+  const todayReports = reportsData.filter(r => r.date === today);
+  const list = document.getElementById('today-detail-list');
+  if (todayReports.length === 0) {
+    list.innerHTML = '<div class="card"><div style="text-align:center;color:var(--muted);font-size:13px;padding:8px 0;">報告はまだありません</div></div>'; return;
+  }
+  const names = Array.from(new Set(todayReports.map(r => r.name)));
+  list.innerHTML = names.map(name => {
+    const r = todayReports.find(rr => rr.name === name);
+    if (!r) return '';
+    const rows = METRICS.map(m => {
+      const v = r[m.id];
+      if (v === undefined || v === null || v === '') return '';
+      return `<div class="today-detail-item"><span class="today-detail-label">${m.label}</span><span class="today-detail-val">${v}${m.unit}</span></div>`;
+    }).filter(Boolean).join('');
+    return `<div class="card" style="margin-bottom:8px;">
+      <div class="card-title" style="margin-bottom:8px;">${name}</div>
+      <div class="today-detail-grid">${rows || '<div style="color:var(--muted);font-size:12px;">数値の記録なし</div>'}</div>
+    </div>`;
+  }).join('');
+}
+
+// ==========================================
+// Ranking
+// ==========================================
+function setRankMode(mode) {
+  rankingMode = mode;
+  document.getElementById('btn-rank-daily').classList.toggle('active', mode === 'daily');
+  document.getElementById('btn-rank-alltime').classList.toggle('active', mode === 'alltime');
+  renderRanking();
+}
+
+function renderRanking() {
+  const event = document.getElementById('rank-event').value;
+  const today = getTodayStr();
+  let ranks = [];
+
+  teamMembers.forEach(name => {
+    let v = null;
+    if (rankingMode === 'daily') {
+      const r = reportsData.find(r => r.name === name && r.date === today);
+      if (r && r[event] !== undefined && r[event] !== '' && r[event] !== null) v = parseFloat(r[event]);
+    } else {
+      const b = allBestRecords[name];
+      if (b && b[event] !== undefined && b[event] !== '' && b[event] !== null) v = parseFloat(b[event]);
+    }
+    if (v !== null && !isNaN(v)) ranks.push({ n: name, v });
+  });
+
+  ranks.sort((a, b) => b.v - a.v);
+  const unit = METRICS.find(m => m.id === event)?.unit || '';
+  const tbody = document.getElementById('rank-body');
+
+  if (ranks.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--muted);">対象のデータがありません</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = ranks.map((row, i) => {
+    const rc = i===0?'r1':i===1?'r2':i===2?'r3':'r-other';
+    const rt = i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1;
+    return `<tr>
+      <td><span class="rank-num ${rc}">${rt}</span></td>
+      <td><strong>${displayName(row.n)}</strong></td>
+      <td style="font-size:15px;font-weight:700;color:var(--accent);">${row.v}${unit}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ==========================================
+// Profile
+// ==========================================
+function handleCoachPlayerChange() {
+  selectedPlayerForCoach = document.getElementById('coach-member-select').value;
+  activeChartMetric = null;
+  updateProfile();
+  renderCoachCommentHistory();
+}
+
+function updateProfile() {
+  const targetName = currentUser.role === '指導者' ? selectedPlayerForCoach : currentUser.name;
+  if (!targetName) { document.getElementById('prof-name').textContent = '---'; return; }
+
+  document.getElementById('prof-name').textContent = targetName;
+  document.getElementById('prof-avatar').textContent = targetName[0];
+
+  const myReports = reportsData.filter(r => r.name === targetName);
+  const best = allBestRecords[targetName] || {};
+
+  // 最新の投球数・スイング数を sub に表示
+  const latest = myReports.length > 0 ? myReports[myReports.length - 1] : null;
+  const subParts = [];
+  if (latest) {
+    if (latest.swings) subParts.push(`スイング ${latest.swings}回`);
+    if (latest.pitches) subParts.push(`投球 ${latest.pitches}球`);
+  }
+  document.getElementById('prof-sub').textContent = subParts.length ? subParts.join(' / ') : '直近データなし';
+
+  const container = document.getElementById('metric-list-container');
+  container.innerHTML = PROFILE_METRICS.map(m => {
+    const bestVal = best[m.id];
+    const displayVal = (bestVal !== undefined && bestVal !== null && bestVal !== '') ? `${bestVal}${m.unit}` : '--';
+    const isActive = activeChartMetric === m.id;
+    const arrow = isActive ? '▼' : '▶';
+    return `
+      <div class="metric-item-wrapper" style="${isActive ? 'border-color:var(--accent);' : ''}">
+        <div class="metric-row-clickable" onclick="toggleMetricChart('${m.id}')">
+          <div>
+            <div class="metric-name">${m.label}</div>
+            <div class="metric-val" style="${bestVal ? '' : 'color:var(--muted-light);font-size:18px;'}">${displayVal}</div>
+          </div>
+          <span style="font-size:11px;color:var(--muted);padding-right:4px;">${arrow}</span>
+        </div>
+        <div class="inline-chart-container ${isActive ? 'active' : ''}" id="chart-area-${m.id}">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:11px;font-weight:600;color:var(--accent);">${m.label}の推移</span>
+            <select class="chart-filter-select" id="sel-range-${m.id}" onchange="handleChartRangeChange('${m.id}')">
+              <option value="14" ${activeChartRange==='14'?'selected':''}>2週間</option>
+              <option value="30" ${activeChartRange==='30'?'selected':''}>1ヶ月</option>
+              <option value="90" ${activeChartRange==='90'?'selected':''}>3ヶ月</option>
+              <option value="180" ${activeChartRange==='180'?'selected':''}>半年</option>
+              <option value="all" ${activeChartRange==='all'?'selected':''}>全期間</option>
+            </select>
+          </div>
+          <div style="position:relative;width:100%;height:150px;"><canvas id="canvas-${m.id}"></canvas></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  if (activeChartMetric) renderInlineChart(activeChartMetric);
+}
+
+function toggleMetricChart(metricId) {
+  activeChartMetric = (activeChartMetric === metricId) ? null : metricId;
+  updateProfile();
+}
+
+function handleChartRangeChange(metricId) {
+  activeChartRange = document.getElementById(`sel-range-${metricId}`).value;
+  renderInlineChart(metricId);
+}
+
+function renderInlineChart(metricId) {
+  const targetName = currentUser.role === '指導者' ? selectedPlayerForCoach : currentUser.name;
+  const canvas = document.getElementById(`canvas-${metricId}`);
+  if (!targetName || !canvas) return;
+
+  const nowJST = getJSTNow();
+  let dates = [];
+  if (activeChartRange === 'all') {
+    const uniq = Array.from(new Set(reportsData.filter(r => r.name === targetName).map(r => r.date))).sort();
+    dates = uniq.length ? uniq : [getTodayStr()];
+  } else {
+    const days = parseInt(activeChartRange);
+    for (let i = days - 1; i >= 0; i--) {
+      dates.push(new Date(nowJST.getTime() - i * 86400000).toISOString().split('T')[0]);
+    }
+  }
+
+  const playerData = dates.map(date => {
+    const r = reportsData.find(r => r.name === targetName && r.date === date);
+    if (!r) return null;
+    const v = r[metricId];
+    return (v !== undefined && v !== null && v !== '') ? parseFloat(v) : null;
+  });
+
+  // チーム中央値
+  const teamVals = teamMembers.map(name => {
+    const v = (allBestRecords[name] || {})[metricId];
+    return (v !== undefined && v !== null && v !== '') ? parseFloat(v) : null;
+  }).filter(v => v !== null).sort((a,b) => a - b);
+  const median = (() => {
+    if (!teamVals.length) return null;
+    const mid = Math.floor(teamVals.length / 2);
+    return teamVals.length % 2 === 0 ? (teamVals[mid-1] + teamVals[mid]) / 2 : teamVals[mid];
+  })();
+
+  const ctx = canvas.getContext('2d');
+  if (myChart) { myChart.destroy(); myChart = null; }
+  myChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates.map(d => d.slice(5)),
+      datasets: [
+        { label: '個人', data: playerData, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.06)', borderWidth: 2, tension: 0.15, spanGaps: true, pointRadius: dates.length > 60 ? 1.5 : 3.5, pointBackgroundColor: '#3b82f6', pointBorderColor: '#fff', pointBorderWidth: 1.5 },
+        ...(median !== null ? [{ label: 'チーム中央値', data: dates.map(() => median), borderColor: '#f59e0b', backgroundColor: 'transparent', borderWidth: 1.5, borderDash: [4,4], pointRadius: 0, tension: 0, spanGaps: true }] : [])
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#94a3b8', font: { size: 8 }, maxTicksLimit: 8 } },
+        y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#94a3b8', font: { size: 9 } } }
+      }
+    }
+  });
+}
+
+// ==========================================
+// Report Submit
+// ==========================================
+async function submitReport() {
+  const name = document.getElementById('f-name').value.trim();
+  const date = document.getElementById('f-date').value;
+  if (!name || !date) { alert('氏名と日付は必須です'); return; }
+
+  const get = id => {
+    const v = document.getElementById(id).value.trim();
+    return v === '' ? '' : parseFloat(v);
+  };
+  const getInt = id => {
+    const v = document.getElementById(id).value.trim();
+    return v === '' ? '' : parseInt(v);
+  };
+
+  const payload = {
+    action: 'report', name, date,
+    height: get('f-height'), weight: get('f-weight'),
+    bf: get('f-bf'),
+    ffm: (() => { const w=parseFloat(document.getElementById('f-weight').value), b=parseFloat(document.getElementById('f-bf').value); return (!isNaN(w)&&!isNaN(b)) ? parseFloat((w*(1-b/100)).toFixed(1)) : ''; })(),
+    ffmi: (() => { const w=parseFloat(document.getElementById('f-weight').value), b=parseFloat(document.getElementById('f-bf').value), h=parseFloat(document.getElementById('f-height').value); return (!isNaN(w)&&!isNaN(b)&&!isNaN(h)) ? parseFloat((w*(1-b/100)/Math.pow(h/100,2)).toFixed(1)) : ''; })(),
+    bench_w: get('f-bench-w'), bench_s: getInt('f-bench-s'),
+    squat_w: get('f-squat-w'), squat_s: getInt('f-squat-s'),
+    dead_w:  get('f-dead-w'),  dead_s:  getInt('f-dead-s'),
+    chin_w:  get('f-chin-w'),  chin_s:  getInt('f-chin-s'),
+    swings:  getInt('f-swings'),
+    pitches: getInt('f-pitches'),
+  };
+
+  // 全フィールドが空でないか確認
+  const hasData = Object.entries(payload)
+    .filter(([k]) => k !== 'action' && k !== 'name' && k !== 'date')
+    .some(([, v]) => v !== '');
+  if (!hasData) { alert('少なくとも1つ入力してください'); return; }
+
+  const btn = document.getElementById('btn-submit');
+  btn.disabled = true; btn.textContent = '送信中...';
+
+  try {
+    const result = await postWithRetry(payload);
+    if (result.ok || result.success) {
+      // ローカルに追加してダッシュボード更新
+      reportsData.push({ ...payload });
+      if (!allBestRecords[name]) allBestRecords[name] = {};
+      METRICS.forEach(m => {
+        const v = payload[m.id];
+        if (v !== '' && !isNaN(v) && (allBestRecords[name][m.id] === undefined || v > allBestRecords[name][m.id])) {
+          allBestRecords[name][m.id] = v;
+        }
+      });
+      updateDashboard();
+      showToast('✓ 報告を送信しました！');
+      // フォームリセット（日付と名前は残す）
+      ['f-height','f-weight','f-bf','f-bench-w','f-bench-s','f-squat-w','f-squat-s','f-dead-w','f-dead-s','f-chin-w','f-chin-s','f-swings','f-pitches'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('c-ffm').textContent = '-- kg';
+      document.getElementById('c-ffmi').textContent = '--';
+    } else {
+      alert(result.message || '送信に失敗しました');
+    }
+  } catch (e) {
+    alert('通信エラーが発生しました');
+  }
+  btn.disabled = false; btn.textContent = '報告を提出する';
+}
+
+// ==========================================
+// Export
+// ==========================================
+function openExportModal() {
+  if (currentUser.role !== '指導者') { showToast('指導者のみ利用できます'); return; }
+  document.getElementById('export-modal').classList.add('active');
+}
+function closeExportModal() { document.getElementById('export-modal').classList.remove('active'); }
+
+function executeCsvExport() {
+  const sorted = [...reportsData].sort((a,b) => new Date(a.date)-new Date(b.date));
+  const headers = ['日付','氏名',...METRICS.map(m => m.label)];
+  const rows = sorted.map(r => [r.date, r.name, ...METRICS.map(m => r[m.id] !== undefined && r[m.id] !== '' ? r[m.id] : '')]);
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.setAttribute('download', `TrainingForm_${getTodayStr()}.csv`);
+  document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  closeExportModal();
+}
+
+// ==========================================
+// Messages (Thread system - same as original)
+// ==========================================
+let currentThreadPartner = null;
+let currentThreadId = null;
+
+async function loadComments() {
+  try {
+    const url = GAS_URL + '?action=getComments&name=' + encodeURIComponent(currentUser.name) + '&role=' + encodeURIComponent(currentUser.role);
+    const res = await fetch(url, { method: 'GET', mode: 'cors' });
+    const raw = await res.json();
+    if (Array.isArray(raw)) commentsData = raw;
+    else if (raw.success) commentsData = raw.comments || [];
+    else commentsData = [];
+    commentsData.forEach(c => { if (!c.thread_id) c.thread_id = c.id; });
+    updateDashboard();
+    if (currentUser.role === '指導者') renderCoachCommentHistory();
+    if (document.getElementById('screen-messages').classList.contains('active')) renderThreadList();
+  } catch (e) { console.warn('コメント取得失敗:', e); }
+}
+
+function buildThreads() {
+  const myName = currentUser.name;
+  const myMsgs = commentsData.filter(c => c.from === myName || c.to === myName);
+  const map = {};
+  myMsgs.forEach(c => {
+    const partner = c.from === myName ? c.to : c.from;
+    const key = `${partner}__${c.thread_id}`;
+    if (!map[key]) map[key] = { partner, thread_id: c.thread_id, messages: [] };
+    map[key].messages.push(c);
+  });
+  const threads = Object.values(map);
+  threads.forEach(t => t.messages.sort((a,b) => new Date(a.date)-new Date(b.date)));
+  threads.sort((a,b) => new Date(b.messages[b.messages.length-1].date) - new Date(a.messages[a.messages.length-1].date));
+  return threads;
+}
+
+function renderThreadList() {
+  const el = document.getElementById('thread-list');
+  if (!el || !currentUser) return;
+  const threads = buildThreads();
+  if (!threads.length) {
+    el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">メッセージはありません</div>';
+    return;
+  }
+  el.innerHTML = threads.map(t => {
+    const last = t.messages[t.messages.length-1];
+    const unread = t.messages.filter(c => c.to === currentUser.name && !c.read).length;
+    const preview = last.body.length > 30 ? last.body.slice(0,30)+'…' : last.body;
+    return `<div class="comment-item" style="cursor:pointer;" onclick="openThreadModal('${t.partner}','${t.thread_id}')">
+      <div class="comment-item-header">
+        <span class="comment-item-from">${t.partner}</span>
+        <span class="comment-item-date">${last.date?.slice(0,10)||''}</span>
+      </div>
+      <div class="comment-item-body">${preview}</div>
+      ${unread ? `<div style="margin-top:6px;"><span style="background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;">${unread}件未読</span></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function openThreadModal(partner, threadId) {
+  currentThreadPartner = partner;
+  currentThreadId = threadId;
+  document.getElementById('thread-modal-title').textContent = `💬 ${partner}`;
+  document.getElementById('thread-reply-input').value = '';
+  renderThreadModalBody();
+  document.getElementById('thread-modal').classList.add('active');
+  markThreadRead(partner, threadId);
+}
+
+function closeThreadModal() { document.getElementById('thread-modal').classList.remove('active'); }
+
+function renderThreadModalBody() {
+  const el = document.getElementById('thread-modal-body');
+  const thread = buildThreads().find(t => t.partner === currentThreadPartner && t.thread_id === currentThreadId);
+  if (!thread) { el.innerHTML = ''; return; }
+  el.innerHTML = thread.messages.map(c => {
+    const isMe = c.from === currentUser.name;
+    return `<div style="display:flex;flex-direction:column;align-items:${isMe?'flex-end':'flex-start'};gap:3px;">
+      <div style="font-size:10px;color:var(--muted);">${c.from} · ${c.date?.slice(0,16)||''}</div>
+      <div style="background:${isMe?'var(--accent)':'var(--bg)'};color:${isMe?'#fff':'var(--text)'};padding:8px 12px;border-radius:12px;max-width:80%;font-size:13px;line-height:1.5;white-space:pre-wrap;">${c.body}</div>
+    </div>`;
+  }).join('');
+  setTimeout(() => { el.scrollTop = el.scrollHeight; }, 50);
+}
+
+async function sendThreadReply() {
+  const body = document.getElementById('thread-reply-input').value.trim();
+  if (!body || !currentThreadPartner) return;
+  const btn = document.getElementById('thread-reply-btn');
+  btn.disabled = true; btn.textContent = '送信中...';
+  const nowJST = getJSTNow().toISOString().replace('T',' ').slice(0,16);
+  try {
+    const result = await postWithRetry({ action:'sendComment', comment:{ from:currentUser.name, to:currentThreadPartner, body, date:nowJST, read:false, thread_id:currentThreadId } });
+    if (result.success) {
+      const id = result.id || `msg_${Date.now()}`;
+      commentsData.push({ id, thread_id:currentThreadId, from:currentUser.name, to:currentThreadPartner, body, date:nowJST, read:false });
+      document.getElementById('thread-reply-input').value = '';
+      renderThreadModalBody();
+      renderThreadList();
+    } else { alert('送信に失敗しました'); }
+  } catch (e) { alert('送信に失敗しました'); }
+  btn.disabled = false; btn.textContent = '送信';
+}
+
+function markThreadRead(partner, threadId) {
+  const unread = commentsData.filter(c => c.thread_id === threadId && c.to === currentUser.name && !c.read);
+  if (!unread.length) return;
+  unread.forEach(c => c.read = true);
+  updateDashboard();
+  fetch(GAS_URL, { method:'POST', mode:'cors', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({ action:'markRead', name:currentUser.name }) }).catch(()=>{});
+}
+
+// 指導者用: 個人票のコメント履歴
+function renderCoachCommentHistory() {
+  const el = document.getElementById('coach-comment-history');
+  if (!el || !selectedPlayerForCoach) { if(el) el.innerHTML=''; return; }
+  const relevant = commentsData.filter(c => (c.from === currentUser.name && c.to === selectedPlayerForCoach) || (c.from === selectedPlayerForCoach && c.to === currentUser.name));
+  relevant.sort((a,b) => new Date(a.date)-new Date(b.date));
+  if (!relevant.length) { el.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:8px 0;">メッセージはまだありません</div>'; return; }
+  el.innerHTML = relevant.map(c => {
+    const isMe = c.from === currentUser.name;
+    return `<div class="comment-item" style="${isMe?'background:var(--accent-light);':''}">
+      <div class="comment-item-header">
+        <span class="comment-item-from" style="${isMe?'color:var(--accent);':''}">${c.from}</span>
+        <span class="comment-item-date">${c.date?.slice(0,10)||''}</span>
+      </div>
+      <div class="comment-item-body">${c.body}</div>
+    </div>`;
+  }).join('');
+  setTimeout(() => { el.scrollTop = el.scrollHeight; }, 50);
+}
+
+async function sendComment() {
+  const body = document.getElementById('coach-comment-input').value.trim();
+  if (!body || !selectedPlayerForCoach) return;
+  const nowJST = getJSTNow().toISOString().replace('T',' ').slice(0,16);
+  const threadId = `coach_${currentUser.name}_${selectedPlayerForCoach}`;
+  try {
+    const result = await postWithRetry({ action:'sendComment', comment:{ from:currentUser.name, to:selectedPlayerForCoach, body, date:nowJST, read:false, thread_id:threadId } });
+    if (result.success) {
+      const id = result.id || `msg_${Date.now()}`;
+      commentsData.push({ id, thread_id:threadId, from:currentUser.name, to:selectedPlayerForCoach, body, date:nowJST, read:false });
+      document.getElementById('coach-comment-input').value = '';
+      renderCoachCommentHistory();
+      showToast('✓ メッセージを送信しました');
+    } else { alert('送信に失敗しました'); }
+  } catch (e) { alert('送信に失敗しました'); }
+}
+
+async function sendNewMessageFromPlayer() {
+  const to = document.getElementById('player-coach-select').value;
+  const body = document.getElementById('player-new-message-input').value.trim();
+  if (!body || !to) return;
+  const nowJST = getJSTNow().toISOString().replace('T',' ').slice(0,16);
+  const threadId = `coach_${to}_${currentUser.name}`;
+  try {
+    const result = await postWithRetry({ action:'sendComment', comment:{ from:currentUser.name, to, body, date:nowJST, read:false, thread_id:threadId } });
+    if (result.success) {
+      const id = result.id || `msg_${Date.now()}`;
+      commentsData.push({ id, thread_id:threadId, from:currentUser.name, to, body, date:nowJST, read:false });
+      document.getElementById('player-new-message-input').value = '';
+      renderThreadList();
+      showToast('✓ メッセージを送信しました');
+    } else { alert('送信に失敗しました'); }
+  } catch (e) { alert('送信に失敗しました'); }
+}
+
+// ==========================================
+// Urge
+// ==========================================
+function openUrgeModal() {
+  const today = getTodayStr();
+  const reported = new Set(reportsData.filter(r => r.date === today).map(r => r.name));
+  const unreported = teamMembers.filter(m => !reported.has(m));
+  if (!unreported.length) { showToast('未提出者はいません'); return; }
+  document.getElementById('urge-member-list').innerHTML = unreported.map(m => `
+    <div class="urge-member-row">
+      <input type="checkbox" style="accent-color:var(--accent);width:16px;height:16px;" value="${m}" checked onchange="updateUrgeCount()">
+      <span style="font-size:14px;color:var(--text);">${displayName(m)}</span>
+    </div>`).join('');
+  updateUrgeCount();
+  document.getElementById('urge-modal').classList.add('active');
+}
+function closeUrgeModal() { document.getElementById('urge-modal').classList.remove('active'); }
+function updateUrgeCount() {
+  const n = document.querySelectorAll('#urge-member-list input:checked').length;
+  document.getElementById('urge-count-label').textContent = `${n}人選択中`;
+}
+function toggleSelectAllUrge() {
+  const boxes = document.querySelectorAll('#urge-member-list input');
+  const allChecked = Array.from(boxes).every(b => b.checked);
+  boxes.forEach(b => { b.checked = !allChecked; });
+  updateUrgeCount();
+}
+async function sendUrgeMessages() {
+  const targets = Array.from(document.querySelectorAll('#urge-member-list input:checked')).map(b => b.value);
+  if (!targets.length) { showToast('送信先を選択してください'); return; }
+  const customMsg = document.getElementById('urge-message-input').value.trim();
+  const body = customMsg || '今日のトレーニング報告をお願いします！';
+  const nowJST = getJSTNow().toISOString().replace('T',' ').slice(0,16);
+  const btn = document.querySelector('#urge-modal .submit-btn');
+  btn.disabled = true; btn.textContent = '送信中...';
+  try {
+    const result = await postWithRetry({ action:'sendUrge', from:currentUser.name, targets, body, date:nowJST });
+    if (result.success) {
+      targets.forEach((name, idx) => {
+        const id = (result.ids && result.ids[idx]) || `urge_${Date.now()}_${idx}`;
+        commentsData.push({ id, from:currentUser.name, to:name, body:`【催促】${body}`, date:nowJST, read:false, thread_id:id });
+      });
+      renderThreadList();
+      showToast(`${targets.length}人に送信しました`);
+      closeUrgeModal();
+    } else { showToast('送信に失敗しました'); }
+  } catch (e) { showToast('送信に失敗しました'); }
+  btn.disabled = false; btn.textContent = '送信する';
+}
+
+// ==========================================
+// Bulk Message
+// ==========================================
+function openBulkMessageModal() {
+  document.getElementById('bulk-target-list').innerHTML = teamMembers.map(name => `
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);padding:5px 4px;border-radius:8px;">
+      <input type="checkbox" class="bulk-target-chk" style="accent-color:var(--accent);" value="${name}">
+      <span>${displayName(name)}</span>
+    </label>`).join('');
+  document.getElementById('bulk-message-input').value = '';
+  document.getElementById('bulk-message-modal').classList.add('active');
+}
+function closeBulkMessageModal() { document.getElementById('bulk-message-modal').classList.remove('active'); }
+function setAllBulkChecks(checked) {
+  document.querySelectorAll('.bulk-target-chk').forEach(cb => { cb.checked = checked; });
+}
+async function submitBulkMessage() {
+  const body = document.getElementById('bulk-message-input').value.trim();
+  if (!body) { alert('メッセージを入力してください'); return; }
+  const targets = Array.from(document.querySelectorAll('.bulk-target-chk:checked')).map(el => el.value);
+  if (!targets.length) { alert('送信先を選択してください'); return; }
+  const btn = document.getElementById('bulk-message-send-btn');
+  btn.disabled = true; btn.textContent = '送信中...';
+  const nowJST = getJSTNow().toISOString().replace('T',' ').slice(0,16);
+  try {
+    const result = await postWithRetry({ action:'sendComment', comment:{ from:currentUser.name, to:targets, body, date:nowJST, read:false } });
+    if (result.success) {
+      targets.forEach((name, idx) => {
+        const id = (result.ids && result.ids[idx]) || `bulk_${Date.now()}_${idx}`;
+        commentsData.push({ id, from:currentUser.name, to:name, body, date:nowJST, read:false, thread_id:id });
+      });
+      renderThreadList();
+      showToast(`${targets.length}人に送信しました`);
+      closeBulkMessageModal();
+    } else { alert('送信に失敗しました'); }
+  } catch (e) { alert('送信に失敗しました'); }
+  btn.disabled = false; btn.textContent = '送信する';
+}
+
+// ==========================================
+// Notifications
+// ==========================================
+function getNotifPermission() { return ('Notification' in window) ? Notification.permission : 'unsupported'; }
+function initNotifications() {
+  updateNotifStatusUI();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(reg => { swRegistration = reg; });
+  if (currentUser && currentUser.role === '指導者') scheduleCoachReminder();
+}
+function updateNotifStatusUI() {
+  const btn = document.getElementById('notif-settings-btn');
+  const txt = document.getElementById('notif-status-text');
+  const banner = document.getElementById('notif-permission-banner');
+  if (!('Notification' in window)) {
+    if (txt) txt.textContent = 'このブラウザはプッシュ通知に対応していません';
+    if (btn) btn.style.display = 'none'; return;
+  }
+  const perm = getNotifPermission();
+  if (perm === 'granted') {
+    if (txt) txt.textContent = '✓ 通知が有効です';
+    if (btn) btn.style.display = 'none';
+    if (banner) banner.style.display = 'none';
+  } else if (perm === 'denied') {
+    if (txt) txt.textContent = '通知がブロックされています。ブラウザの設定から許可してください。';
+    if (btn) btn.style.display = 'none';
+  } else {
+    if (txt) txt.textContent = 'コーチからのメッセージをリアルタイムで受け取れます。';
+    if (btn) btn.style.display = 'block';
+    if (banner) banner.style.display = 'block';
+  }
+}
+async function requestNotifPermission() {
+  if (!('Notification' in window)) { showToast('このブラウザは非対応です'); return; }
+  await Notification.requestPermission();
+  updateNotifStatusUI();
+  const banner = document.getElementById('notif-permission-banner');
+  if (banner) banner.style.display = 'none';
+}
+function scheduleCoachReminder() {
+  if (getNotifPermission() !== 'granted') return;
+  const now = getJSTNow();
+  const target = new Date(now); target.setHours(21,0,0,0);
+  if (now > target) target.setDate(target.getDate()+1);
+  setTimeout(() => {
+    if (swRegistration) swRegistration.showNotification('トレーニングフォーム', { body:'今日のトレーニング状況をご確認ください', icon:'icon_large.png', tag:'coach-reminder' });
+    scheduleCoachReminder();
+  }, target - now);
+}
+
+// ==========================================
+// 体組成自動計算
+// ==========================================
+function calcDerived() {
+  const w = parseFloat(document.getElementById('f-weight').value);
+  const bf = parseFloat(document.getElementById('f-bf').value);
+  const h = parseFloat(document.getElementById('f-height').value);
+  if (!isNaN(w) && !isNaN(bf)) {
+    const ffm = w * (1 - bf / 100);
+    document.getElementById('c-ffm').textContent = ffm.toFixed(1) + ' kg';
+    if (!isNaN(h)) {
+      document.getElementById('c-ffmi').textContent = (ffm / Math.pow(h / 100, 2)).toFixed(1);
+    }
+  } else {
+    document.getElementById('c-ffm').textContent = '-- kg';
+    document.getElementById('c-ffmi').textContent = '--';
+  }
+}
+
+// ==========================================
+// SW Registration
+// ==========================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => { swRegistration = reg; })
+      .catch(err => console.error('SW登録失敗:', err));
+  });
+}
+
+// キーボードでEnterログイン
+document.getElementById('l-pass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') attemptLogin();
+});
+</script>
+</body>
+</html>
