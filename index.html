@@ -352,8 +352,9 @@
         <option value="squat_w">スクワット 重量</option>
         <option value="dead_w">デッドリフト 重量</option>
         <option value="chin_w">懸垂 重量</option>
-        <option value="swings">スイング数</option>
-        <option value="pitches">投球数</option>
+        <option value="exit_v">打球速度</option>
+        <option value="pitch_v">投球速度</option>
+        <option value="bat_spd">バットスピード</option>
       </select>
       <div class="card" style="padding:0; overflow:hidden;">
         <table class="rank-table" id="rank-table">
@@ -506,12 +507,16 @@
         <!-- スイング・投球 -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
           <div class="form-group">
-            <label class="form-label">🏏 スイング数</label>
-            <input type="number" class="form-input" id="f-swings" placeholder="100" step="1" inputmode="numeric">
+            <label class="form-label">🏏 打球速度 (km/h)</label>
+            <input type="number" class="form-input" id="f-exitv" placeholder="130.0" step="0.1" inputmode="decimal">
           </div>
           <div class="form-group">
-            <label class="form-label">⚾ 投球数</label>
-            <input type="number" class="form-input" id="f-pitches" placeholder="50" step="1" inputmode="numeric">
+            <label class="form-label">⚾ 投球速度 (km/h)</label>
+            <input type="number" class="form-input" id="f-pitchv" placeholder="130.0" step="0.1" inputmode="decimal">
+          </div>
+          <div class="form-group">
+            <label class="form-label">🏏 バットスピード (km/h)</label>
+            <input type="number" class="form-input" id="f-batspd" placeholder="130.0" step="0.1" inputmode="decimal">
           </div>
         </div>
 
@@ -698,8 +703,9 @@ const METRICS = [
   { id: 'dead_s', label: 'デッドリフト セット数', unit: 'セット' },
   { id: 'chin_w', label: '懸垂 重量', unit: 'kg' },
   { id: 'chin_s', label: '懸垂 セット数', unit: 'セット' },
-  { id: 'swings', label: 'スイング数', unit: '回' },
-  { id: 'pitches', label: '投球数', unit: '球' },
+  { id: 'exit_v', label: '打球速度', unit: 'km/h' },
+  { id: 'pitch_v', label: '投球速度', unit: 'km/h' },
+  { id: 'bat_spd', label: 'バットスピード', unit: 'km/h' },
 ];
 
 // 個人票に表示するメトリクス（重量と回数系のみ）
@@ -712,8 +718,9 @@ const PROFILE_METRICS = [
   { id: 'squat_w', label: 'スクワット', unit: 'kg' },
   { id: 'dead_w', label: 'デッドリフト', unit: 'kg' },
   { id: 'chin_w', label: '懸垂 (加重)', unit: 'kg' },
-  { id: 'swings', label: 'スイング数', unit: '回' },
-  { id: 'pitches', label: '投球数', unit: '球' },
+  { id: 'exit_v', label: '打球速度', unit: 'km/h' },
+  { id: 'pitch_v', label: '投球速度', unit: 'km/h' },
+  { id: 'bat_spd', label: 'バットスピード', unit: 'km/h' },
 ];
 
 const avatarColors = ['#3b82f6','#0ea5e9','#ef4444','#22c55e','#f59e0b','#a78bfa','#f472b6','#fb923c','#34d399','#e11d48'];
@@ -1039,12 +1046,13 @@ function updateProfile() {
   const myReports = reportsData.filter(r => r.name === targetName);
   const best = allBestRecords[targetName] || {};
 
-  // 最新の投球数・スイング数を sub に表示
+  // 最新の打球速度・投球速度・バットスピードを sub に表示
   const latest = myReports.length > 0 ? myReports[myReports.length - 1] : null;
   const subParts = [];
   if (latest) {
-    if (latest.swings) subParts.push(`スイング ${latest.swings}回`);
-    if (latest.pitches) subParts.push(`投球 ${latest.pitches}球`);
+    if (latest.exit_v) subParts.push(`打球速度 ${latest.exit_v}km/h`);
+    if (latest.pitch_v) subParts.push(`投球速度 ${latest.pitch_v}km/h`);
+    if (latest.bat_spd) subParts.push(`バットスピード ${latest.bat_spd}km/h`);
   }
   document.getElementById('prof-sub').textContent = subParts.length ? subParts.join(' / ') : '直近データなし';
 
@@ -1176,8 +1184,9 @@ async function submitReport() {
     squat_w: get('f-squat-w'), squat_s: getInt('f-squat-s'),
     dead_w:  get('f-dead-w'),  dead_s:  getInt('f-dead-s'),
     chin_w:  get('f-chin-w'),  chin_s:  getInt('f-chin-s'),
-    swings:  getInt('f-swings'),
-    pitches: getInt('f-pitches'),
+    exit_v:  get('f-exitv'),
+    pitch_v: get('f-pitchv'),
+    bat_spd: get('f-batspd'),
   };
 
   // 全フィールドが空でないか確認
@@ -1204,7 +1213,7 @@ async function submitReport() {
       updateDashboard();
       showToast('✓ 報告を送信しました！');
       // フォームリセット（日付と名前は残す）
-      ['f-height','f-weight','f-bf','f-bench-w','f-bench-s','f-squat-w','f-squat-s','f-dead-w','f-dead-s','f-chin-w','f-chin-s','f-swings','f-pitches'].forEach(id => {
+      ['f-height','f-weight','f-bf','f-bench-w','f-bench-s','f-squat-w','f-squat-s','f-dead-w','f-dead-s','f-chin-w','f-chin-s','f-exitv','f-pitchv','f-batspd'].forEach(id => {
         document.getElementById(id).value = '';
       });
       document.getElementById('c-ffm').textContent = '-- kg';
